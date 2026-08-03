@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Homepage browser smoke test</title>
+  </head>
+  <body data-status="running">
+    <h1>Homepage browser smoke test</h1>
+    <iframe id="site-frame" src="../index.html" title="Homepage under test"></iframe>
+    <pre id="results">SMOKE RUNNING</pre>
+    <script>
+      "use strict";
+
+      const frame = document.getElementById("site-frame");
+      const results = document.getElementById("results");
+
+      function wait(milliseconds) {
+        return new Promise((resolve) => window.setTimeout(resolve, milliseconds));
+      }
+
+      function assert(condition, message) {
+        if (!condition) {
+          throw new Error(message);
+        }
+      }
+
+      function press(control, key) {
+        control.focus();
+        control.dispatchEvent(new KeyboardEvent("keydown", {
+          key,
+          bubbles: true,
+          cancelable: true
+        }));
+      }
+
+      function assertCollapsed(control, panel, label) {
+        assert(control.getAttribute("aria-expanded") === "false", `${label} aria-expanded should be false`);
+        assert(panel.hidden, `${label} panel should be hidden`);
+        assert(control.querySelector(".toggle-arrow").textContent === "▼", `${label} arrow should point down`);
+      }
+
+      function assertExpanded(control, panel, label) {
+        assert(control.getAttribute("aria-expanded") === "true", `${label} aria-expanded should be true`);
+        assert(!panel.hidden, `${label} panel should be visible`);
+        assert(control.querySelector(".toggle-arrow").textContent === "▲", `${label} arrow should point up`);
+      }
+
+      async function run() {
+        const doc = frame.contentDocument;
+        assert(doc, "homepage iframe document is unavailable");
+
+        const profilePhoto = doc.querySelector(".profile-photo");
+        const name = doc.querySelector(".name");
+        assert(profilePhoto && name, "mobile bio elements are missing");
+        assert(Math.round(profilePhoto.getBoundingClientRect().top) === 80, "mobile portrait should begin 80px from the viewport top");
+        assert(frame.contentWindow.getComputedStyle(name).fontSize === "26px", "mobile name should render at 26px");
+
+        const fullToggle = doc.getElementById("full-publications-toggle");
+        const fullPanel = doc.getElementById("full-publications-panel");
+        const miscToggle = doc.getElementById("miscellaneous-toggle");
+        const miscPanel = doc.getElementById("miscellaneous-panel");
+        assert(fullToggle && fullPanel && miscToggle && miscPanel, "section controls are missing");
+
+        assertCollapsed(fullToggle, fullPanel, "Full Publications initial state");
+        fullToggle.click();
+        assertExpanded(fullToggle, fullPanel, "Full Publications mouse toggle");
+        fullToggle.click();
+        assertCollapsed(fullToggle, fullPanel, "Full Publications mouse reset");
+        press(fullToggle, "Enter");
+        assertExpanded(fullToggle, fullPanel, "Full Publications Enter toggle");
+        press(fullToggle, " ");
+        assertCollapsed(fullToggle, fullPanel, "Full Publications Space toggle");
+
+        assertCollapsed(miscToggle, miscPanel, "Miscellaneous initial state");
+        miscToggle.click();
+        assertExpanded(miscToggle, miscPanel, "Miscellaneous mouse toggle");
+        miscToggle.click();
+        assertCollapsed(miscToggle, miscPanel, "Miscellaneous mouse reset");
+        press(miscToggle, "Enter");
+        assertExpanded(miscToggle, miscPanel, "Miscellaneous Enter toggle");
+        press(miscToggle, " ");
+        assertCollapsed(miscToggle, miscPanel, "Miscellaneous Space toggle");
+
+        fullToggle.click();
+        const authorToggles = Array.from(doc.querySelectorAll(".author-list-toggle"));
+        assert(authorToggles.length === 4, "expected four long-author controls");
+        for (const authorToggle of authorToggles) {
+          const complete = doc.getElementById(authorToggle.getAttribute("aria-controls"));
+          const summary = doc.getElementById(authorToggle.dataset.summary);
+          assert(complete && summary, "author toggle targets are missing");
+          assert(authorToggle.getAttribute("aria-expanded") === "false", "author list should start collapsed");
+          assert(complete.hidden && !summary.hidden, "collapsed author list visibility is wrong");
+          authorToggle.click();
+          assert(authorToggle.getAttribute("aria-expanded") === "true", "author list aria-expanded did not update");
+          assert(!complete.hidden && summary.hidden, "expanded author list visibility is wrong");
+          assert(authorToggle.textContent.trim() === "show less", "expanded author control label is wrong");
+          assert(complete.textContent.includes("Jiacheng Hou"), "full author list does not contain Jiacheng Hou");
+          authorToggle.click();
+          assert(authorToggle.getAttribute("aria-expanded") === "false", "author list did not collapse again");
+          assert(complete.hidden && !summary.hidden, "recollapsed author list visibility is wrong");
+          assert(authorToggle.textContent.trim() === "show more", "collapsed author control label is wrong");
+        }
+
+        fullToggle.click();
+        frame.contentWindow.location.hash = "#full-publications";
+        await wait(50);
+        assertExpanded(fullToggle, fullPanel, "Full Publications hash navigation");
+        frame.contentWindow.location.hash = "#miscellaneous";
+        await wait(50);
+        assertExpanded(miscToggle, miscPanel, "Miscellaneous hash navigation");
+
+        document.body.dataset.status = "pass";
+        results.textContent = "SMOKE PASS";
+      }
+
+      frame.addEventListener("load", () => {
+        run().catch((error) => {
+          document.body.dataset.status = "fail";
+          results.textContent = `SMOKE FAIL: ${error.message}`;
+        });
+      });
+    </script>
+  </body>
+</html>

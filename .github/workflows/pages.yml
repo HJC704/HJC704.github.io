@@ -1,0 +1,62 @@
+name: Deploy static site to Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Stage deployable static files
+        run: |
+          mkdir -p _site
+          cp --parents \
+            index.html \
+            robots.txt \
+            publications/index.html \
+            cv/index.html \
+            recipes/index.html \
+            assets/css/site.css \
+            assets/fonts/lato.css \
+            assets/fonts/OFL.txt \
+            assets/js/site.js \
+            assets/img/jiacheng.jpg \
+            assets/img/buckeye_autodrive.gif \
+            assets/img/recipes/chicken-rice.jpg \
+            assets/img/recipes/lobster.jpg \
+            assets/img/recipes/scallops.jpg \
+            assets/img/recipes/shrimp.jpg \
+            assets/img/recipes/snow_crab.jpg \
+            assets/pdf/Jiacheng_CV.pdf \
+            _site/
+          touch _site/.nojekyll
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload static site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

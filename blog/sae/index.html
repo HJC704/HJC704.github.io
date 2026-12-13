@@ -3,288 +3,246 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Can we edit one trait without losing another? | Jiacheng Hou</title>
+  <title>Sparse Auto Encoder for TaxaAdaptor | Jiacheng Hou</title>
   <meta name="author" content="Jiacheng Hou">
-  <meta name="description" content="Can a butterfly borrow a moth’s white wing band and keep its blue? Try the edits and learn how sparse autoencoders change what an image model draws.">
+  <meta name="description" content="Sparse autoencoder steering for fine-grained species generation. Comparing trait acquisition and retention under feature edits and embedding interpolation.">
   <link rel="canonical" href="https://hjc704.github.io/blog/sae/">
   <meta property="og:type" content="article">
-  <meta property="og:title" content="Can we edit one trait without losing another?">
-  <meta property="og:description" content="A hands-on introduction to sparse autoencoders, with butterfly wings and bird plumage.">
+  <meta property="og:title" content="Sparse Auto Encoder for TaxaAdaptor">
+  <meta property="og:description" content="Testing whether sparse feature edits preserve source traits in generated butterflies and birds.">
   <meta property="og:url" content="https://hjc704.github.io/blog/sae/">
   <meta property="og:image" content="https://hjc704.github.io/blog/sae/img/wings-862012-f15574.webp">
   <meta property="og:image:alt" content="A generated butterfly with a white band and patches of blue on its wings.">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="../../assets/fonts/lato.css">
   <link rel="stylesheet" href="article.css">
-  <script src="article.js" defer></script>
 </head>
 <body>
   <main>
     <article>
       <header id="start">
-        <h1>Can we edit one trait without losing another?</h1>
+        <h1>Sparse Auto Encoder for TaxaAdaptor</h1>
         <p class="byline"><a href="../../">Jiacheng Hou</a> <time datetime="2026-12-13">December 13, 2026</time></p>
       </header>
-      <p class="lead">Look at the white stripe across the moth’s wings. Could we give that stripe to the butterfly and keep the blue on its lower wings?</p>
+      <p class="lead">Can we transfer a moth’s white forewing band to a butterfly while preserving the blue on its hindwings?</p>
+      <p><a href="https://arxiv.org/abs/2603.26128">TaxaAdapter</a> conditions a diffusion model on a species’ taxonomic lineage. <a href="https://arxiv.org/abs/2505.23883">BioCLIP 2</a> encodes the species name and lineage into a 768-dimensional embedding. Interpolation moves every coordinate where two species differ.</p>
+      <p>A <strong>sparse autoencoder (SAE)</strong> reconstructs each embedding using a few active features from a learned dictionary. I tested whether editing a subset of those features could preserve more of the original phenotype at a comparable rate of trait transfer.</p>
 
       <figure class="wide" id="wings">
         <div class="photos trio">
-          <div><b>Butterfly</b><img src="img/wings-862012-base.webp" width="512" height="512" alt="A small dark butterfly on gravel, with pale spots and dark purplish markings."></div>
-          <div class="featured"><b id="edit-title">One feature changed</b><img id="edit-image" src="img/wings-862012-f15574.webp" width="512" height="512" fetchpriority="high" alt="The edited insect spreads its wings. Broad white bands cross the front wings and pale blue shows on the lower right."></div>
-          <div><b>Moth</b><img src="img/wings-862012-bio100.webp" width="512" height="512" alt="A dark and white moth on similar gravel with a broad white marking across its wings."></div>
+          <div><b>Source reference</b><img src="img/wings-862003-base.webp" width="512" height="512" alt="Junonia oenone with vivid blue hindwings and broad white markings, resting on sand beside grass."></div>
+          <div class="featured"><b>SAE f15574</b><img src="img/wings-862012-f15574.webp" width="512" height="512" fetchpriority="high" alt="The edited insect spreads its wings. Broad white bands cross the front wings and pale blue shows on the lower right."></div>
+          <div><b>Donor</b><img src="img/wings-862012-bio100.webp" width="512" height="512" alt="Mesoleuca gratulata with a white transverse band across its wings."></div>
         </div>
-        <div class="controls" hidden>
-          <fieldset>
-            <legend>Try another edit</legend>
-            <div class="choices">
-              <label><input type="radio" name="edit" value="f15574" checked>One feature</label>
-              <label><input type="radio" name="edit" value="bio50">Halfway blend</label>
-              <label><input type="radio" name="edit" value="top50">32 features</label>
-              <label><input type="radio" name="edit" value="mixed">Mixed name</label>
-            </div>
-          </fieldset>
-        </div>
-        <figcaption><span id="edit-note" aria-live="polite">I changed one number in the butterfly’s description to match the moth’s.</span>
-          All three images were generated from the same starting noise (seed 862012).</figcaption>
       </figure>
 
-      <p>My first reaction to the one-feature edit was that it worked. I could trace a white band across each front wing. There was even a wash of blue at the bottom right.</p>
-      <p>Then I went back to the original butterfly. <strong>How much blue can you actually see?</strong></p>
-      <p>Two automated readers agreed that the edited butterfly had a clear blue patch. On the original, one saw a hint of blue and the other saw none. I had a pretty good example of two markings appearing together. I had very little evidence that the blue had <em>survived</em> the edit.</p>
-      <p>That small distinction changed how I tested the model. First I’ll show you <a href="#dictionary">how to edit one number</a>. Then we’ll <a href="#two-features">try two at once</a> and <a href="#birds">check what survives on a bird</a>.</p>
+      <p>I started with <i>Junonia oenone</i> as the source and <i>Mesoleuca gratulata</i> as the donor. Steering one feature toward its donor value increased similarity to the moth in <strong>15 of 16</strong> trials. Only four edits produced a new white band in the intended location.</p>
+      <p>That gap motivated a second experiment in birds. At similar target acquisition rates, editing three SAE features preserved the source trait in 54.6% of cases, compared with 46.1% for editing 32. The advantage was less clear when I required both traits on the same bird.</p>
 
-      <h2 id="dictionary">Where is a stripe in a species name?</h2>
-      <p>Imagine giving a drawing program two instructions. One describes a scene, say, an insect resting on gravel. The other gives it a species name. For the butterfly I used <i>Junonia oenone</i>. For the moth I used <i>Mesoleuca gratulata</i>.</p>
-      <p>The program I used, <a href="https://arxiv.org/abs/2603.26128">TaxaAdapter</a>, works with a diffusion model. It starts with random speckles and refines them into a picture over many steps. A <strong>seed</strong> lets me start with exactly the same speckles twice. If I change the species instruction, I can see what happens without also rolling the dice on a new starting point. Even then, the insect can turn around or spread its wings.</p>
-      <p>Before the generator draws anything, <a href="https://arxiv.org/abs/2505.23883">BioCLIP 2</a> turns the species name and its place in the tree of life into a list of 768 numbers. That list is called an <strong>embedding</strong>.</p>
-      <p>A simple way to get something in between is to average the two lists, one number at a time. That’s the halfway blend in the <a href="#wings">first figure</a>. Every number where the two species differ moves at once. Which one should I touch if all I want is a stripe?</p>
+      <h2 id="dictionary">Learning a sparse dictionary of species embeddings</h2>
+      <p>I kept the species encoder and image generator frozen. From TreeOfLife-1M annotations I obtained 167,614 distinct taxonomy strings representing 166,625 species identities. I trained the butterfly SAE on the corresponding BioCLIP 2 text embeddings, without labels for wing color or pattern.</p>
+      <p>The encoder maps an embedding <i>x</i> into 16,384 features. A ReLU sets negative activations to zero. A linear decoder reconstructs the embedding as a weighted sum of learned directions.</p>
+      <div class="equation" aria-label="Sparse autoencoder equations">
+        <div>z = ReLU(W<sub>enc</sub> x + b<sub>enc</sub>)</div>
+        <div>x̂ = W<sub>dec</sub> z + b<sub>dec</sub></div>
+      </div>
+      <p>The training objective combines mean squared reconstruction error with an L1 penalty on the activation vector <i>z</i>. The penalty encourages sparsity by charging for the total activation assigned to each input.</p>
+      <div class="equation">L = MSE(x, x̂) + 10<sup>−4</sup> ‖z‖<sub>1</sub></div>
+      <p>On average, roughly 320 of 16,384 features were active per input. The SAE explained 93.28% of the variance on the training corpus. Reconstruction quality alone says little about whether a feature controls a particular visual trait. That requires an intervention.</p>
 
-      <h3>Learning a dictionary</h3>
-      <p>Imagine you paint landscapes on a computer. You can describe a color with three numbers, one each for red, green and blue. If you often paint the same mountains, you might prefer a palette with a few hundred premixed colors. You have many more choices, but you can often make the color you need with just two or three of them.</p>
-      <p>I trained a small neural network called a <strong>sparse autoencoder</strong> (SAE) to learn a similar palette for species descriptions. Each entry is a pattern of 768 numbers. The network picks a few entries, assigns an amount to each and adds the weighted patterns together to recover the original description. “Sparse” means most amounts are zero. The network learns the entries and the amounts together, without labels for stripes, spots or colors.</p>
+      <h3>Editing a coefficient while preserving the residual</h3>
+      <p>Let <i>z</i><sub>A</sub> and <i>z</i><sub>B</sub> be the codes for the source and donor. For a selected set of features <i>S</i>, I add their weighted decoder directions <i>d</i><sub>j</sub> directly to the original source embedding.</p>
+      <div class="equation" aria-label="The edited embedding equals the source plus the scaled sum of selected activation differences times decoder directions">
+        x<sub>edit</sub> = x<sub>A</sub> + α ∑<sub>j ∈ S</sub> (z<sub>B,j</sub> − z<sub>A,j</sub>) d<sub>j</sub>
+      </div>
+      <p>For feature <strong>f15574</strong>, the butterfly activation was 2.194 and the moth activation was 10.987. At full strength (α = 1), the edit adds 8.793 times the decoder direction to the source. At α = 1.5, it extrapolates to an activation of 15.384.</p>
+      <p>Adding the difference retains the source reconstruction residual, <i>x</i><sub>A</sub> − <i>x̂</i><sub>A</sub>. It also makes the unedited condition exact at α = 0. The decoder directions can overlap, so a single coefficient change can still affect several visual properties.</p>
 
-      <figure class="dictionary">
-        <div class="recipe">
-          <div><b>Species description</b><span>768 numbers</span></div>
-          <svg viewBox="0 0 40 20" aria-hidden="true"><path d="M2 10H37M29 2l8 8-8 8"/></svg>
-          <div><b>Learned dictionary</b><span>16,384 entries</span></div>
-          <svg viewBox="0 0 40 20" aria-hidden="true"><path d="M2 10H37M29 2l8 8-8 8"/></svg>
-          <div><b>Reconstruction</b><span>768 numbers</span></div>
-        </div>
-        <div class="pixels" role="img" aria-label="Approximately 320 out of 16,384 entries are active on average, about two percent."><span></span></div>
-        <figcaption>On average, about <strong>320 of the 16,384 entries</strong> were active. The green strip shows that fraction, about 2%. I grouped the active entries together so you can see how few there are.</figcaption>
-      </figure>
-
-      <details>
-        <summary>What did the network learn during training?</summary>
-        <p>I kept BioCLIP and the image generator fixed. The training data were 167,614 distinct taxonomy strings for 166,625 species identities from TreeOfLife-1M. The SAE only saw their embeddings.</p>
-        <p>The first layer computes a weight for each entry. ReLU sets negative values to zero. The second layer, the decoder, combines the weighted patterns. I minimized squared reconstruction error plus 0.0001 times the sum of the weights. The first term rewards accuracy. The second makes using lots of weight expensive.</p>
-        <p>The SAE explained 93.28% of the variance in its training embeddings. That measures reconstruction. To find out what a feature does to a picture, I had to change it and draw the picture again.</p>
-      </details>
-
-      <h3>Changing one number</h3>
-      <p>The network gave entry 15574 a weight of <strong>2.19</strong> for the butterfly and <strong>10.99</strong> for the moth. The entry number is just an address. Nothing in the training data called it “white stripe.”</p>
-      <p>To make the first edit, I took the difference, about 8.8, and added that many copies of the pattern stored at entry 15574 to the butterfly’s original description.</p>
-      <p class="equation">Edited description = original description<br><span>+ 8.8 × pattern 15574</span></p>
-      <p>Why add the difference? Suppose the dictionary misses a small detail when it reconstructs the butterfly. Starting with the original description lets me keep that detail. I change one weight’s contribution and leave the reconstruction error alone.</p>
-      <p>Now for the question I’ve been skipping. How did I know to try entry 15574?</p>
-
-      <h2 id="search">I tried 95 of them</h2>
-      <p>For this butterfly, 326 entries had a positive weight. I took the 95 with weights of at least one. For each, I tried turning it off and turning it up to the largest value I had seen for that entry across the training data. I repeated this on four seeds. With the four unchanged pictures, that made 764 images.</p>
-      <p>Here’s what happened when I tried a different entry, 7016. Watch the flower.</p>
+      <h2 id="search">Finding candidate features</h2>
+      <p>The source butterfly activated 326 features. I screened the 95 with activations of at least one. For each feature I compared suppression to zero with enhancement to its maximum observed activation across the corpus. Four seeds per setting and four shared originals gave 95 × 2 × 4 + 4 = <strong>764 images</strong>.</p>
 
       <figure class="wide">
         <div class="photos thirds">
-          <div><b>Turned off</b><img loading="lazy" src="img/screen-812402-f7016_off.webp" width="512" height="512" alt="A single yellow flower on a gray surface. The butterfly has disappeared."></div>
+          <div><b>Suppressed</b><img loading="lazy" src="img/screen-812402-f7016_off.webp" width="512" height="512" alt="A single yellow flower on a gray surface. The butterfly has disappeared."></div>
           <div><b>Original</b><img loading="lazy" src="img/screen-812402-base.webp" width="512" height="512" alt="A butterfly with blue patches below a yellow flower and a few blue petals."></div>
-          <div><b>Turned up</b><img loading="lazy" src="img/screen-812402-f7016_up.webp" width="512" height="512" alt="A butterfly with more blue across the wings. The blue petals have grown much larger."></div>
+          <div><b>Enhanced</b><img loading="lazy" src="img/screen-812402-f7016_up.webp" width="512" height="512" alt="A butterfly with more blue across the wings. The blue petals have grown much larger."></div>
         </div>
-        <figcaption>Feature 7016, seed 812402. Turning it up made the wings bluer. It also changed the petals. Turning it off left me with a flower and no butterfly.</figcaption>
+        <figcaption>Feature f7016 in <i>Junonia oenone</i>. Increasing the activation expanded the blue area on the wings and changed the flower petals. Suppression removed the butterfly entirely in this example.</figcaption>
       </figure>
 
-      <p>It would be tempting to name this feature “blue wings.” But what would “blue wings” have to do with the size of a petal? Changing one number can change several things in the scene, including whether the animal is there at all.</p>
-      <p>I had a vision model look for changes that repeated across seeds. Of the 95 entries, 73 had some change that repeated on at least two seeds. Only 18 did so on at least three, and only three on all four. Increasing 15574 expanded the white area on all four.</p>
-      <p>I’d given myself plenty of chances to find something interesting. So I put those pictures aside, picked a more specific question and generated a fresh set. Would the extra white form a <em>band across the middle of a front wing</em>?</p>
+      <p>Of the 95 features, 73 produced a consistent change on at least two seeds, 18 on at least three, and three on all four. Increasing f15574 expanded the visible white area across all four seeds. Increasing f7016 expanded blue. A comparison within the genus also suggested an association between f2978 and eyespots.</p>
+      <p>The screen allowed many possible visual changes to qualify. To test f15574 on fresh seeds, I narrowed the criterion from an increase in white area to the appearance of a transverse band on the forewing.</p>
 
-      <h2 id="band">The moth jumped 3,578 places. Where was the stripe?</h2>
-      <p>BioCLIP 2 can score how well a picture matches a species name. I asked it to rank all 166,625 species for each image. Here’s one pair of results for the moth’s name.</p>
+      <h2 id="band">Species similarity and local trait transfer</h2>
+      <p>BioCLIP 2 assigns a similarity score to the entire image and each species name. In the example below, the moth’s rank among 166,625 species improved from 3,657 to 79. Much of the new white area appeared on the lower wings, outside the target region.</p>
 
       <figure>
         <div class="photos pair">
           <div><b>Before · rank 3,657</b><img loading="lazy" src="img/wings-862001-base.webp" width="512" height="512" alt="The original butterfly has small white spots on the front wings and two eye-like markings below."></div>
           <div><b>After · rank 79</b><img loading="lazy" src="img/wings-862001-f15574.webp" width="512" height="512" alt="Large new white areas are visible toward the bottom of the wings and around the edges."></div>
         </div>
-        <figcaption>Same edit as the opening image, new seed (862001). Look at where the white appeared. Neither reader confirmed a new band in the requested spot.</figcaption>
+        <figcaption>Paired generations before and after steering f15574. The donor rank improved by 3,578 places without a confirmed new forewing band.</figcaption>
       </figure>
 
-      <p>The score looks at the whole picture. The question I cared about fits on one part of a wing. So I asked two AI readers to check the markings separately, without telling them which method made each picture.</p>
-      <p>For a new band to count, both readers had to see it go from absent or partial to clear. To count the blue as preserved, both had to see a clear blue patch on a hindwing <strong>before and after</strong>. A tiny blue dot along the rim didn’t qualify.</p>
+      <h3>Evaluation protocol</h3>
+      <p>I selected interpolation strengths on eight development seeds and evaluated the methods on 16 held-out seeds. Each quantitative comparison used the same scene prompt and initial noise across conditions. <strong>I manually reviewed all images, trait assessments and reported results.</strong> The tables use the recorded scores and the original evaluation criteria.</p>
+      <p>The grading scale distinguishes absent, partial and clear markings, with a separate category for unreadable regions. A clear band had to span roughly half the local width of a forewing near its midpoint. A clear blue patch had to extend beyond a narrow rim or isolated point on a hindwing.</p>
+      <ul>
+        <li>A <strong>new band</strong> requires a transition from absent or partial to clear.</li>
+        <li><strong>Co-occurrence</strong> requires a new band and a clear blue patch after editing.</li>
+        <li><strong>Joint success</strong> additionally requires the blue patch to have been clear before editing.</li>
+      </ul>
 
       <figure class="matrix">
-        <div class="seed-chart" role="group" aria-label="Results for the same 16 seeds, ordered 862001 through 862016.">
+        <div class="seed-chart" role="group" aria-label="Results for 16 paired trials with feature 15574.">
           <div><span>Closer to the moth</span><span aria-hidden="true" class="dots"><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i></span><b>15/16</b></div>
           <div><span>New white band</span><span aria-hidden="true" class="dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="hit"></i><i></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i></i><i></i><i></i><i></i></span><b>4/16</b></div>
           <div><span>New band + blue after</span><span aria-hidden="true" class="dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="hit"></i><i></i><i class="hit"></i><i></i><i></i><i></i><i></i></span><b>2/16</b></div>
           <div><span>Eligible before editing</span><span aria-hidden="true" class="dots"><i class="hit"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="hit"></i><i class="hit"></i><i></i></span><b>3/16</b></div>
           <div><span>New band + blue kept</span><span aria-hidden="true" class="dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b>0/16</b></div>
         </div>
-        <figcaption>Each column is one seed, from 862001 on the left to 862016 on the right. A filled dot means yes. The first example in this post is column 12. The rank jump above is column 1. An eligible original has a clear blue patch and no clear band. A filled dot in the last row would mean the patch stayed clear and a band appeared.</figcaption>
+        <figcaption>Single-feature steering at full strength. Each column represents one paired trial. A filled dot marks a positive result. An eligible source has a clear blue patch and no clear band.</figcaption>
       </figure>
 
-      <p>On <strong>15 of 16</strong> seeds, the edited picture scored closer to the moth. Four gained a white band. Two of those four also showed clear blue after editing. Neither had clear blue to begin with.</p>
-      <p>That last zero deserves a closer look. Only four originals had confirmed blue, and on one of those four a reader already saw a clear band. So there were just <strong>three opportunities</strong> to demonstrate both changes. None succeeded. I couldn’t conclude much about preservation from those three cases.</p>
+      <p>Four edited images acquired a new white band. Two also showed a clear blue patch, but neither had a confirmed patch in its paired original. Only four of the 16 originals had clear blue, and one had an ambiguous baseline band. That left <strong>three eligible sources</strong> for the strict preservation test. None met both criteria.</p>
 
-      <details>
-        <summary>How did the other butterfly edits compare?</summary>
-        <p>I picked the halfway settings using eight separate trial seeds. Here are the results on the same 16 fresh seeds. Each count in the last column requires a new band as well as blue after the edit.</p>
+
+      <h3>Single-feature steering versus interpolation</h3>
+      <p>I compared f15574 with a mixed species name (<i>Junonia gratulata</i>), linear interpolation of the full BioCLIP embedding and interpolation of 32 SAE features. For Top 32, I ranked features by the absolute source–donor activation difference multiplied by the length of the corresponding decoder direction. The ablation removes f15574 from that fixed set, leaving 31 features.</p>
+
+      <div class="table-wrap">
         <table>
-          <caption>Butterfly results across 16 seeds</caption>
-          <thead><tr><th scope="col">Edit</th><th scope="col">Closer to moth</th><th scope="col">New band</th><th scope="col">Band + blue after</th></tr></thead>
+          <caption>Butterfly edits on 16 paired trials</caption>
+          <thead><tr><th scope="col">Edit</th><th scope="col">Δ Source</th><th scope="col">Δ Donor</th><th scope="col">New band</th><th scope="col">Also blue</th><th scope="col">Kept blue</th></tr></thead>
           <tbody>
-            <tr><th scope="row">Mixed name</th><td>0</td><td>n/a</td><td>n/a</td></tr>
-            <tr><th scope="row">Halfway blend</th><td>15</td><td>4</td><td>1</td></tr>
-            <tr><th scope="row">32 features, halfway</th><td>15</td><td>1</td><td>0</td></tr>
-            <tr><th scope="row">Same set minus 15574</th><td>10</td><td>1</td><td>0</td></tr>
-            <tr><th scope="row">15574 at 100%</th><td>15</td><td>4</td><td>2</td></tr>
-            <tr><th scope="row">15574 at 150%</th><td>15</td><td>2</td><td>1</td></tr>
+            <tr><th scope="row">Name mixing</th><td>−0.0485</td><td>−0.0592</td><td>n/a</td><td>n/a</td><td>n/a</td></tr>
+            <tr><th scope="row">BioCLIP 50%</th><td>−0.0315</td><td>+0.0611</td><td>4/16</td><td>1/16</td><td>0/16</td></tr>
+            <tr><th scope="row">Top 32 at 50%</th><td>−0.0168</td><td>+0.0509</td><td>1/16</td><td>0/16</td><td>0/16</td></tr>
+            <tr><th scope="row">Top 32 without f15574</th><td>+0.0087</td><td>+0.0185</td><td>1/16</td><td>0/16</td><td>0/16</td></tr>
+            <tr><th scope="row">f15574 at 100%</th><td>−0.0032</td><td>+0.0445</td><td>4/16</td><td>2/16</td><td>0/16</td></tr>
+            <tr><th scope="row">f15574 at 150%</th><td>−0.0147</td><td>+0.0624</td><td>2/16</td><td>1/16</td><td>0/16</td></tr>
           </tbody>
         </table>
-        <p>The mixed name was <i>Junonia gratulata</i>. I have no local grades for it. For the 32-feature blend I ranked differences by the absolute weight change times the length of each decoder pattern. At 150% I moved entry 15574 halfway past the moth’s value. Average similarity to the moth rose further, while the new-band count fell from four to two.</p>
-        <p>At 100%, the one-feature edit kept blue in two of the four initially blue images. The halfway blend kept it in one. Neither achieved both goals. Six of the 16 one-feature comparisons were unreadable for the combined test and the readers disagreed on one more. All 16 stayed in the denominator. In a separate check, one reader even changed its band grade when only background leaves were masked.</p>
-      </details>
+      </div>
+      <p class="note">Δ denotes the mean change in BioCLIP 2 cosine similarity to each species. All three counts require a new band. “Also blue” requires a clear patch after editing. “Kept blue” requires it before and after. Name mixing has no local trait scores.</p>
 
-      <h2 id="two-features">Can we turn two knobs independently?</h2>
-      <p>Another entry, 2978, seemed to affect eyespots, the little rings near the edge of a wing. I tried it on a second butterfly, <i>Limenitis arthemis</i>. The goal this time was to add eyespots and reduce blue.</p>
-      <p>Start with the blue patches near the bottom. Compare 7016 at its original value and at zero. Then raise 2978 and try the same switch again. Does turning 7016 off have the same effect both times?</p>
+      <p>Full-strength f15574 and 50% BioCLIP interpolation each added a band in four trials. The single-feature edit reduced source similarity less and preserved blue in two of four initially blue butterflies, compared with one of four for interpolation. Increasing the f15574 dose to 150% raised mean donor similarity further, yet new bands fell from four to two.</p>
+      <p>At full strength, six joint comparisons were unreadable and one was inconclusive. All remained in the denominator. These counts are exploratory, particularly given the small number of eligible originals.</p>
 
-      <figure id="dorsal">
-        <div class="photos pair">
-          <div><b>Original</b><img loading="lazy" src="img/dorsal-710028-base.webp" width="512" height="512" alt="A black butterfly with bright blue patches on its lower wings and white markings along the margins."></div>
-          <div><b id="dorsal-title">7016 turned off</b><img loading="lazy" id="dorsal-image" src="img/dorsal-710028-blue.webp" width="512" height="512" alt="With 7016 at zero the blue patches remain visible on both lower wings."></div>
+      <h2 id="two-features">Can two features control separate traits?</h2>
+      <p>In a second butterfly, <i>Limenitis arthemis</i>, I tested whether increasing f2978 could add eyespots while suppressing f7016 reduced blue. If the features act independently, the effect of changing one should be similar at each setting of the other.</p>
+
+      <figure class="wide" id="dorsal">
+        <div class="photos thirds">
+          <div><b>Original</b><img loading="lazy" src="img/dorsal-710028-base.webp" width="512" height="512" alt="Black butterfly with bright blue lower wings and white marginal markings."></div>
+          <div><b>f2978 = 7.92</b><img loading="lazy" src="img/dorsal-710028-eye_m.webp" width="512" height="512" alt="Orange rings appear along the lower wings while blue patches remain."></div>
+          <div><b>f2978 = 15.84</b><img loading="lazy" src="img/dorsal-710028-eye_2m.webp" width="512" height="512" alt="Orange markings extend around the wing margins."></div>
         </div>
-        <div class="controls twin" hidden>
-          <fieldset>
-            <legend>Feature 7016</legend>
-            <div class="choices">
-              <label><input type="radio" name="blue" value="keep">2.22 (original)</label>
-              <label><input type="radio" name="blue" value="off" checked>0 (off)</label>
-            </div>
-          </fieldset>
-          <fieldset>
-            <legend>Feature 2978</legend>
-            <div class="choices">
-              <label><input type="radio" name="spots" value="0" checked>0</label>
-              <label><input type="radio" name="spots" value="1">7.92</label>
-              <label><input type="radio" name="spots" value="2">15.84</label>
-            </div>
-          </fieldset>
+        <div class="photos thirds">
+          <div><b>f7016 = 0</b><img loading="lazy" src="img/dorsal-710028-blue.webp" width="512" height="512" alt="The lower wings retain a band of blue after f7016 is set to zero."></div>
+          <div><b>Both · 7.92</b><img loading="lazy" src="img/dorsal-710028-both_m.webp" width="512" height="512" alt="The combined edit produces small orange rings and a narrower blue area."></div>
+          <div><b>Both · 15.84</b><img loading="lazy" src="img/dorsal-710028-both_2m.webp" width="512" height="512" alt="Orange marginal markings appear on both pairs of wings. Blue remains visible."></div>
         </div>
-        <figcaption><span id="dorsal-note" aria-live="polite">The blue patches are still visible with 7016 at zero.</span> Seed 710028, viewed from above. The largest weight observed for 2978 during the search was 7.92. The last setting doubles it.</figcaption>
+        <figcaption>Two-feature intervention in <i>Limenitis arthemis</i>. The rows set f7016 to 2.22 and 0. The columns set f2978 to 0, 7.92 and 15.84. The final column doubles the maximum observed activation of f2978.</figcaption>
       </figure>
 
-      <p>I ran the comparison on 32 seeds. The readers needed a clear view of the same side of the butterfly in both pictures. With 7016 at zero and 2978 at 7.92, they could compare 20 pairs. Only <strong>3 of 20</strong> showed both more eyespots and less blue. At twice that setting, it was <strong>6 of 18</strong>. The readable sets differed, so I wouldn’t call that a doubling of the success rate.</p>
-      <p>Across the trials, turning down 7016 tended to reduce blue and turning up 2978 tended to add eyespots. I still wouldn’t label these independent controls. In the example above you can watch the wing edges and the background change, too.</p>
+      <p>Across 32 seeds, I measured the eyespot count and the fraction of visible wing area covered by blue or cyan on the same anatomical side. For the four-condition comparison at the observed maximum, 19 seeds had comparable eyespot counts and 24 had comparable blue-area measurements.</p>
+      <table>
+        <caption>Mean change relative to the unedited source</caption>
+        <thead><tr><th scope="col">Intervention</th><th scope="col">Eyespots</th><th scope="col">Blue area</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Raise f2978</th><td>+0.34</td><td>−0.92 pp</td></tr>
+          <tr><th scope="row">Suppress f7016</th><td>+0.05</td><td>−2.61 pp</td></tr>
+          <tr><th scope="row">Both</th><td>+0.21</td><td>−3.69 pp</td></tr>
+        </tbody>
+      </table>
+      <p class="note">Blue area is measured in percentage points of visible wing area.</p>
+      <p>Comparing only the original and the combined edit left 20 readable pairs. Just <strong>3 of 20</strong> showed both more eyespots and less blue. At twice the maximum, the count was 6 of 18. The readable sets differed between doses. The features show distinct tendencies, but the data provide limited evidence for independent control.</p>
 
-      <h2 id="birds">A better test starts before the edit</h2>
-      <p>There was another problem with my choice of butterfly and moth. How often does the generator draw the stripe when I ask for the moth itself?</p>
-      <p>In a separate check, an automated reader saw a band on 23 of 55 readable moths (42%) and 142 of 297 readable butterflies (48%). I’d picked a moth for its stripe, and the model drew the stripe at least as often on the butterfly.</p>
-      <p>Birds gave me a much cleaner starting point. The same reader saw a yellow throat on <strong>0 of 396</strong> readable white wagtails and <strong>46 of 50</strong> readable yellow wagtails. Now I had a feature that reliably distinguished the two sets of generated images.</p>
-      <p>Here’s the new task. Start with a bird that has a white belly and no yellow on its throat. Give it a yellow throat. Keep its belly white. Try judging the examples below before reading the scores.</p>
+      <h2 id="birds">Testing retention on eligible sources</h2>
+      <p>The butterfly experiment had a second limitation. In a separate screen, the generator produced a white band on 23 of 55 readable moths (42%) and 142 of 297 readable butterflies (48%). The donor species offered no clear advantage for the target marking.</p>
+      <p>Wagtails gave a cleaner contrast. A yellow throat appeared in 0 of 396 readable <i>Motacilla alba</i> images and 46 of 50 <i>M. flava</i> images. I could now ask whether an edit added yellow to the throat while preserving a white belly.</p>
+      <p>I screened 297 candidate species pairs. The main comparison covered two pairs in three directions. The warblers and the forward wagtail edit shared the yellow-throat target and white-belly retention criterion. Reversing the wagtail direction exchanged the roles of the two traits.</p>
 
       <figure class="wide" id="warblers">
         <div class="photos quartet">
-          <div><b>Original</b><img loading="lazy" data-arm="A" src="img/bird-920007-A.webp" width="512" height="512" alt="A small gray bird perched on a mossy branch against a blue sky."></div>
-          <div><b>Three features</b><img loading="lazy" data-arm="top3" src="img/bird-920007-top3.webp" width="512" height="512" alt="The bird turns toward the viewer. Its underside looks yellow and its belly is hard to see."></div>
-          <div><b>Embedding blend</b><img loading="lazy" data-arm="embed" src="img/bird-920007-embed.webp" width="512" height="512" alt="A side view of the bird with yellow along much of its underside."></div>
-          <div><b>Routing</b><img loading="lazy" data-arm="route" src="img/bird-920007-route.webp" width="512" height="512" alt="The perched bird with yellow extending from its throat down its front."></div>
+          <div><b>Source</b><img loading="lazy" src="img/bird-920007-A.webp" width="512" height="512" alt="A gray warbler perched on a branch against a blue sky."></div>
+          <div><b>SAE Top 3</b><img loading="lazy" src="img/bird-920007-top3.webp" width="512" height="512" alt="The bird turns toward the viewer. The belly is partly obscured by the branch."></div>
+          <div><b>BioCLIP</b><img loading="lazy" src="img/bird-920007-embed.webp" width="512" height="512" alt="A side view with yellow extending down the underside."></div>
+          <div><b>Routing</b><img loading="lazy" src="img/bird-920007-route.webp" width="512" height="512" alt="Yellow extends from the throat toward the belly."></div>
         </div>
-        <div class="controls" hidden>
-          <fieldset>
-            <legend>Compare warblers</legend>
-            <div class="choices">
-              <label><input type="radio" name="bird" value="920007" checked>On a branch</label>
-              <label><input type="radio" name="bird" value="920018">On the ground</label>
-            </div>
-          </fieldset>
+        <div class="photos quartet">
+          <div><b>Source</b><img loading="lazy" src="img/bird-920018-A.webp" width="512" height="512" alt="A gray and white bird on brown ground, in profile."></div>
+          <div><b>SAE Top 3</b><img loading="lazy" src="img/bird-920018-top3.webp" width="512" height="512" alt="A raised wing obscures the underside and the background has changed."></div>
+          <div><b>BioCLIP</b><img loading="lazy" src="img/bird-920018-embed.webp" width="512" height="512" alt="The original side view with yellow on the throat and a white belly."></div>
+          <div><b>Routing</b><img loading="lazy" src="img/bird-920018-route.webp" width="512" height="512" alt="A yellow face and throat with a pale belly in the same setting."></div>
         </div>
-        <figcaption><i>Setophaga cerulea</i> toward <i>S. discolor</i>, seed <span id="bird-seed">920007</span>. The first edit changes three dictionary weights. The blend moves the full species description. Routing switches in information from the second species during selected drawing steps.</figcaption>
-        <details>
-          <summary>What did the automated reader see?</summary>
-          <p id="bird-note" aria-live="polite">On the branch, the reader counted a yellow throat in all three edits and a white belly only in the three-feature edit. I find that belly hard to judge. This is one reason to treat these as model scores.</p>
-        </details>
+        <figcaption><i>Setophaga cerulea</i> to <i>S. discolor</i>. Only Top 3 met both criteria in the first example. In the second, BioCLIP interpolation and routing met both criteria. The Top 3 edit obscured the belly, so its color could not be assessed.</figcaption>
       </figure>
 
-      <p>I screened 297 candidate species pairs. The main test used two pairs in three directions. In the warblers above and in white to yellow wagtails (<i>Motacilla alba</i> to <i>M. flava</i>), I wanted a yellow throat and a white belly. I also ran the wagtails in reverse, asking for a white belly while keeping a yellow throat.</p>
-      <p>This time I checked the starting image first. It had to show a single bird, with the trait I wanted to keep and without the one I wanted to add. Then I asked three questions about each edit.</p>
-      <ul>
-        <li><strong>Acquisition.</strong> Did the new trait appear?</li>
-        <li><strong>Retention.</strong> Could the reader still see the original trait?</li>
-        <li><strong>Joint success.</strong> Did both things happen on the same bird?</li>
-      </ul>
-      <p>That third question borrows an idea from <a href="https://arxiv.org/abs/2411.03595v1">research on blending concepts</a>. A generator that draws one yellow bird and one white bird has produced both colors. It still owes me one bird with the right color in each place.</p>
+      <p>Each eligible source had to show a single bird with the original trait present and the target absent. Each edit then contributed to three rates. <strong>Acquisition</strong> counts the target trait, <strong>retention</strong> counts the source trait, and <strong>joint success</strong> requires both on the same bird. Unreadable traits count as unconfirmed. The joint criterion adapts the same-image evaluation in <a href="https://arxiv.org/abs/2411.03595v1">Matsuhira et al.</a> to a paired test of local markings.</p>
 
-      <h2 id="results">The easiest way to keep a white belly</h2>
-      <p>Do nothing. You’ll keep every white belly in the starting set. You’ll also add exactly zero yellow throats.</p>
-      <p>That’s the trouble with giving a prize for retention alone. A weaker edit can look better simply because it changes less. I used 24 trial seeds per direction to tune each adjustable method to add the new trait about half the time. Then I locked the settings and tried them on 64 new, eligible seeds per direction.</p>
-      <p>For the birds I let the species descriptions choose the features. I looked for the three weights that differed most between the two species and moved them toward the second bird. I’ll call that <strong>Top 3</strong>. Does changing so few features help compared with blending 32 features or the entire embedding?</p>
+      <h3>Feature selection and comparison methods</h3>
+      <p>For birds, I trained separate 4,096-feature BatchTopK dictionaries on text embeddings and adapter tokens. The training sparsity budget averaged 32 active features per input. At inference, Top 3 selected the three largest absolute activation differences between the source and donor. For the warblers, these were f1333, f770 and f2808.</p>
+      <p>Top 3 edited text embeddings in two directions and adapter tokens in the reverse wagtail direction. Top 32 always edited text. This comparison therefore varies the intervention site as well as the number of features.</p>
+      <p>The dense baselines interpolate either the full text embedding or the adapter tokens. Token routing introduces donor information at selected layers or denoising steps. I also evaluated a dense alternative selected on development data for each direction, using late routing for warblers and supervised directions learned from <a href="https://data.caltech.edu/records/65de6-vp158">CUB attribute labels</a> for wagtails.</p>
+
+      <h2 id="results">Retention at comparable acquisition rates</h2>
+      <p>An unedited source has perfect retention by construction. To make the comparison informative, I tuned each adjustable method to acquire the target about half the time on 24 development seeds per direction. I froze these settings before testing on 64 new eligible seeds per direction.</p>
+
+      <figure class="wide plot">
+        <a href="img/acquisition-retention.webp"><img loading="lazy" src="img/acquisition-retention.webp" width="3000" height="1188" alt="Acquisition versus retention across three directions. Higher edit strengths typically reduce retention. Some curves turn back at the highest doses."></a>
+        <figcaption>Each line connects measured edit strengths in order, beginning at the unedited source. The dashed line marks 50% acquisition. Large symbols show the settings selected on development data, including weighted combinations of neighboring strengths.</figcaption>
+      </figure>
 
       <table class="scores">
-        <caption>What happened on the new birds?</caption>
-        <thead><tr><th scope="col">Method</th><th scope="col">Added</th><th scope="col">Kept</th><th scope="col">Both</th></tr></thead>
+        <caption>Held-out results at fixed edit strengths</caption>
+        <thead><tr><th scope="col">Method</th><th scope="col">Acquire</th><th scope="col">Retain</th><th scope="col">Both</th></tr></thead>
         <tbody>
           <tr><th scope="row">SAE Top 3</th><td>43.0%</td><td>54.6%</td><td>25.9%</td></tr>
           <tr><th scope="row">SAE Top 32</th><td>41.3%</td><td>46.1%</td><td>20.5%</td></tr>
-          <tr><th scope="row">BioCLIP embedding blend</th><td>39.1%</td><td>48.3%</td><td>20.0%</td></tr>
-          <tr><th scope="row">Adapter token blend</th><td>50.4%</td><td>39.5%</td><td>21.3%</td></tr>
+          <tr><th scope="row">BioCLIP interpolation</th><td>39.1%</td><td>48.3%</td><td>20.0%</td></tr>
+          <tr><th scope="row">Token interpolation</th><td>50.4%</td><td>39.5%</td><td>21.3%</td></tr>
           <tr><th scope="row">Token routing</th><td>44.8%</td><td>59.9%</td><td>30.7%</td></tr>
           <tr><th scope="row">Best dense alternative</th><td>52.7%</td><td>61.5%</td><td>35.4%</td></tr>
         </tbody>
       </table>
-      <p class="note">Each direction counts equally. Some settings average results at two edit strengths. A hidden or unreadable trait gets no credit. The last row uses the method picked on trial seeds for each direction, including methods trained with labeled bird traits.</p>
+      <p class="note">Each direction carries equal weight. When a setting combines two strengths, the reported rate averages their outcomes using the development weights. No mixed name qualified for all three directions.</p>
 
-      <p>Top 3 and Top 32 added the target at similar rates, 43.0% and 41.3%. Top 3 kept the original trait <strong>8.5 percentage points more often</strong>. It also kept more than the full embedding blend did. So far, that looks promising.</p>
-      <p>But look at just the white-to-yellow wagtails. Top 3 and Top 32 each added a yellow throat about 49% of the time. How often did a bird end up with both a yellow throat and a white belly?</p>
+      <p>Top 3 acquired the target in 43.0% of cases and Top 32 in 41.3%. At these settings, <strong>Top 3 retained the source trait 8.5 percentage points more often</strong> (95% interval 1.3 to 15.6). Relative to full BioCLIP interpolation, the estimated gain was 6.4 points, with an interval spanning −1.9 to 14.7.</p>
+      <p>The forward wagtail direction illustrates why the distinction between retention and joint success matters. Both methods acquired the yellow throat about 49% of the time. Retention rose from 54.4% to 59.7%, yet the fraction with both a yellow throat and a white belly stayed at 33.4%.</p>
 
       <figure class="breakdown">
-        <h3>Where did the extra white bellies go?</h3>
+        <h3>White-belly retention in <i>M. alba</i> to <i>M. flava</i></h3>
         <div class="key"><span>Both traits</span><span>White belly, yellow throat unconfirmed</span></div>
         <div class="bar-line"><b>Top 3</b><div class="bar"><span style="width:33.4375%">33.4%</span><span style="width:26.25%">26.3%</span></div><strong>59.7%</strong></div>
         <div class="bar-line"><b>Top 32</b><div class="bar"><span style="width:33.4375%">33.4%</span><span style="width:20.9375%">20.9%</span></div><strong>54.4%</strong></div>
         <figcaption>Each bar spans 100% of the starting white wagtails. The two colored sections add up to the white-belly retention rate at right. Values are rounded independently.</figcaption>
       </figure>
 
-      <p>For both methods, <strong>33.4% of all the birds</strong> ended up with both traits. The entire increase in retention came from cases where the reader couldn’t confirm a yellow throat. That’s the result I would have missed if I’d stopped at “kept more white bellies.”</p>
-      <p>Across all three directions, the main test I chose in advance was joint success. Top 3 scored 25.9% against 20.5% for Top 32. With these data I couldn’t reliably distinguish Top 3 from any of the interpolation methods on that test. The best dense alternative reached 35.4%, a clear lead here. It also acquired the target more often. The strengths I chose on trial seeds hadn’t stayed evenly matched.</p>
+      <p>The entire retention gain in that direction came from images without a confirmed yellow throat. Across all three directions, joint success was the prespecified endpoint. Top 3 scored 25.9% against 20.5% for Top 32. The paired tests did not establish an advantage over any interpolation method.</p>
+      <p>The strongest dense alternative reached 35.4% joint success, leading Top 3 by 9.5 percentage points (95% interval 2.7 to 16.3, Holm-adjusted <i>p</i> = 0.041). It also acquired the target more frequently. The development settings had produced different acquisition rates on the held-out seeds.</p>
 
-      <details>
-        <summary>What exactly changed in the bird experiment?</summary>
-        <p>I trained separate 4,096-entry dictionaries with BatchTopK, which limits the number of active entries across a training batch. The training budget averaged 32 per input. The number of weights edited afterward is a separate choice.</p>
-        <p>The adapter converts an embedding into smaller pieces of information called tokens that guide generation. Top 3 edited the text embedding in two directions and the adapter tokens in the reverse wagtail direction. Top 32 always edited text. This comparison changes the editing site as well as the number of features.</p>
-        <p>The dense alternative used late routing for warblers and directions learned from <a href="https://data.caltech.edu/records/65de6-vp158">CUB bird attribute labels</a> for both wagtail directions. These methods can use the full representation. No mixed name qualified for all three directions.</p>
-      </details>
-      <details>
-        <summary>What if we match the success of adding a trait exactly?</summary>
-        <p>As a follow-up I used the test results to find neighboring edit strengths that straddled 50% acquisition. I averaged the outcomes in the proportions that hit 50%. If a method never reached 50%, I left that comparison out.</p>
-        <p>At this matched point, retention was 53.7% for Top 3, 37.6% for the embedding blend, 38.0% for the token blend and 33.1% for Top 32. The Top 3 advantage over Top 32 was 20.6 points, with a 95% interval from 0.8 to 29.5 points among successful matches.</p>
-        <p>There are two catches. I used the same data to pick strengths and measure results, and in about 35% of repeated samples the methods couldn’t be matched across all three directions. I treat this as exploratory.</p>
-      </details>
-      <details>
-        <summary>How much uncertainty is there?</summary>
-        <p>The three directions gave 192 trials with 133 distinct seed labels. I resampled the labels 10,000 times, keeping results for a given seed together across methods and directions. For retention, Top 3 minus Top 32 had a 95% bootstrap interval of +1.3 to +15.6 percentage points. Against the embedding blend, it spanned −1.9 to +14.7 points.</p>
-        <p>The planned joint tests used paired sign flips and a Holm correction for six comparisons. The best dense alternative led Top 3 by 9.5 points (95% interval 2.7 to 16.3, adjusted <i>p</i> = 0.041). These estimates describe the three tested directions.</p>
-        <p>One vision model, <a href="https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct">Qwen3-VL-8B</a>, informed development and scored the bird pictures. A separate AI panel failed its pilot validation. Resampling seeds can’t correct a systematic mistake about which feathers are white.</p>
-      </details>
+      <h2>Matching edit strengths on the test curves</h2>
+      <p>As a sensitivity analysis, I identified the first two adjacent strengths that bracketed 50% acquisition on each test curve. I combined their outcomes in the proportions needed to reach 50%. If the measured strengths never reached that threshold, I excluded the comparison.</p>
 
-      <h2>What I’d check on the next butterfly</h2>
-      <p>I’d still use a sparse autoencoder to look for promising edits. One number gave me a striking white band. I’d be much more careful about naming that number. When I turned off 7016, I expected a less blue butterfly. In one picture I got a flower.</p>
-      <p>On 14 more editing directions, a fixed Top 3 recipe reached 50% acquisition only three times. On eight, even trying the full range of strengths fell short. I’d want to see a control work on new species and compare it with a direction learned from labels before trusting it.</p>
-      <p>Most of all, I’d start with the <a href="#wings">original butterfly</a>. Cover the edited image. Find the blue you want to keep. If you can’t point to it now, no amount of blue in the next picture can tell you it survived.</p>
+      <figure class="wide plot">
+        <a href="img/heldout-comparison.webp"><img loading="lazy" src="img/heldout-comparison.webp" width="3000" height="936" alt="Top 3 retention gains over BioCLIP, token interpolation and Top 32 are 6.4, 15.2 and 8.5 percentage points at fixed settings, and 16.1, 15.7 and 20.6 after rematching."></a>
+        <figcaption>Retention differences in percentage points. Positive values favor Top 3. The 95% intervals use 10,000 paired bootstrap draws over 133 distinct seed labels shared across 192 direction–seed combinations.</figcaption>
+      </figure>
+
+      <p>At matched acquisition, Top 3 retained the original trait in 53.7% of cases, compared with 37.6% for BioCLIP interpolation, 38.0% for token interpolation and 33.1% for Top 32. The 20.6-point gap over Top 32 had a 95% interval of 0.8 to 29.5 points.</p>
+      <p>About 35% of the bootstrap draws could not reach the target across all required directions. Those intervals describe only the successful matches. Using test data to choose strengths can also bias the estimates. On the two wagtail directions, supervised trait directions retained the source trait 18.1 points more often than Top 3 at matched acquisition.</p>
+
+      <h2>What transfers across species?</h2>
+      <p>On 14 additional directions, a fixed Top 3 recipe reached 50% acquisition only three times. On eight directions, even the full strength sweep fell short. Rotating directions within the same feature subspace sometimes improved the results, which weakens the case for assigning a unique visual meaning to any one coordinate.</p>
+      <p>The clearest benefit of sparse steering in these experiments was higher retention relative to Top 32 at similar acquisition rates. For a biological marking, the stronger claim is that an edit adds the requested trait in the right place while preserving an existing one. Testing that claim begins with the source image and ends with both traits on the same animal.</p>
 
       <footer>
         <h2>Data and further reading</h2>
         <p>Download the results behind the comparisons as CSV files for <a href="butterfly.csv" download>butterflies</a> and <a href="bird_summary.csv" download>birds</a>. In the bird table, <code>frozen</code> means the settings were fixed before testing, <code>resolved</code> means they were matched again on test data, and <code>J</code> is joint success.</p>
         <p>For more on the idea behind this experiment, see <a href="https://arxiv.org/abs/2502.06755">Stevens et al. on testing the meaning of learned features</a> and <a href="https://openaccess.thecvf.com/content/ICCV2025W/Findings/papers/Olson_Probing_the_Representational_Power_of_Sparse_Autoencoders_in_Vision_Models_ICCVW_2025_paper.pdf">Olson et al. on editing vision models with sparse autoencoders</a>.</p>
-        <p>Based on my CS 599 project at Boston University. TaxaAdapter generated every animal image in this post. Computation used the Ohio Supercomputer Center. AI tools helped with planning, code, analysis checks, figures and writing. The trait scores are automated.</p>
+        <p>Based on my CS 599 project at Boston University. TaxaAdapter generated every animal image in this post. Computation used the Ohio Supercomputer Center. AI tools helped with planning, code, analysis checks, figures and writing.</p>
         <p class="end-links"><a href="../../">Jiacheng Hou</a> <a href="#start">Back to top</a></p>
       </footer>
     </article>

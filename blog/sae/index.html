@@ -232,9 +232,41 @@
       <p>At matched acquisition, Top 3 retained the original trait in 53.7% of cases, compared with 37.6% for BioCLIP interpolation, 38.0% for token interpolation and 33.1% for Top 32. The 20.6-point gap over Top 32 had a 95% interval of 0.8 to 29.5 points.</p>
       <p>About 35% of the bootstrap draws could not reach the target across all required directions. Those intervals describe only the successful matches. Using test data to choose strengths can also bias the estimates. On the two wagtail directions, supervised trait directions retained the source trait 18.1 points more often than Top 3 at matched acquisition.</p>
 
-      <h2>What transfers across species?</h2>
-      <p>On 14 additional directions, a fixed Top 3 recipe reached 50% acquisition only three times. On eight directions, even the full strength sweep fell short. Rotating directions within the same feature subspace sometimes improved the results, which weakens the case for assigning a unique visual meaning to any one coordinate.</p>
-      <p>The clearest benefit of sparse steering in these experiments was higher retention relative to Top 32 at similar acquisition rates. For a biological marking, the stronger claim is that an edit adds the requested trait in the right place while preserving an existing one. Testing that claim begins with the source image and ends with both traits on the same animal.</p>
+      <h2 id="conclusions">What have we learned?</h2>
+      <p>This project started with a simple question. Can we decompose a species embedding into individual biological traits and manipulate them independently? The experiments provide different answers at three levels.</p>
+
+      <h3 id="representation">Representation</h3>
+      <p><strong>Does the SAE learn biologically meaningful visual traits?</strong></p>
+      <p>Several SAE features exhibited consistent associations with recognizable morphological traits. Increasing f15574 expanded white wing markings, f7016 influenced blue coloration, and f2978 affected eyespot patterns.</p>
+      <p>These features emerged from training on taxonomic text embeddings alone, without explicit supervision on morphology, coloration, or anatomical structures. This suggests that BioCLIP embeddings encode visual information about species that a sparse dictionary can partially recover.</p>
+      <p>However, the correspondence between individual features and biological traits remains imperfect. Some features simultaneously affected multiple visual properties, and alternative directions within the same feature subspace sometimes produced stronger effects.</p>
+
+      <h3 id="controllability">Controllability</h3>
+      <p><strong>Can we independently control these traits by modifying a small number of SAE features?</strong></p>
+      <p>Single-feature interventions produced substantial visual changes while leaving the remaining SAE coefficients untouched in the edit calculation. The two-feature experiment further demonstrated that different directions could influence distinct aspects of wing appearance.</p>
+      <p>Independent control proved more difficult. Suppressing f7016 reduced blue wing coverage, while increasing f2978 tended to introduce additional eyespots. Combining both interventions achieved both intended changes in only 3 of 20 comparable image pairs at the observed maximum activation.</p>
+      <p>These results suggest that sparsity in the representation does not necessarily translate into disentangled control over the generated image.</p>
+
+      <h3 id="compositionality">Compositionality</h3>
+      <p><strong>Can we acquire a trait from one species while preserving an existing trait from another?</strong></p>
+      <p>The bird experiments provide the strongest evidence for the benefit of sparse steering. At comparable acquisition rates, SAE Top 3 retained the source trait in 54.6% of images, compared with 46.1% for SAE Top 32 and 48.3% for BioCLIP interpolation.</p>
+      <p>However, higher retention did not consistently translate into higher joint success. In the white-to-yellow wagtail experiment, both Top 3 and Top 32 achieved 33.4% joint success despite their different retention rates.</p>
+      <p>The distinction is important. A representation can contain interpretable features, and those features can support targeted interventions, while the generator still struggles to compose them into a coherent phenotype.</p>
+
+      <h2 id="future-work">Future Work: Can we recover naturally occurring hybrids?</h2>
+      <p>Throughout this project, I evaluated trait composition using generated images and predefined visual criteria. A natural next step is to investigate whether the same editing procedures can reproduce combinations of traits observed in nature.</p>
+      <p>One particularly interesting setting is <strong>natural hybridization</strong>. Hybrids between Golden-winged and Blue-winged Warblers exhibit diverse combinations of parental plumage characteristics, including throat coloration, facial markings, and body pigmentation. <a href="https://academic.oup.com/auk/article/137/3/ukaa027/5867804">Baiz et al. (2020)</a> documented these variations alongside genomic measurements of hybrid ancestry.</p>
+      <p>Another promising setting is <strong>ring species</strong>. The <i>Ensatina eschscholtzii</i> salamander complex exhibits substantial geographic variation in coloration and patterning around California’s Central Valley. Its terminal forms meet in southern California, where genetically identified hybrids exhibit intermediate color patterns. <a href="https://link.springer.com/article/10.1186/1471-2148-11-245">Devitt et al. (2011)</a> provide a documented example of such a hybrid zone.</p>
+      <p>These systems offer an opportunity to evaluate generative trait composition against empirical biological observations. Given the embeddings of two parental populations, I would generate candidate phenotypes using SAE steering and embedding interpolation, then compare them with held-out photographs of documented hybrids.</p>
+      <p>The evaluation would examine three properties.</p>
+      <ul>
+        <li><strong>Trait fidelity.</strong> Do generated individuals reproduce the anatomical location, coloration, and morphology of traits observed in real hybrids?</li>
+        <li><strong>Trait co-occurrence.</strong> Does the model recover combinations of parental traits that naturally occur together?</li>
+        <li><strong>Phenotypic diversity.</strong> Does the distribution of generated phenotypes capture the variation observed within real hybrid populations?</li>
+      </ul>
+      <p>An important complication is that biological inheritance does not necessarily produce a linear interpolation between parental phenotypes. Dominance, genetic linkage, and interactions between genes can produce asymmetric or unexpected combinations of traits.</p>
+      <p>This makes natural hybrids a particularly interesting benchmark for sparse representations.</p>
+      <p><strong>Can a generative model trained on taxonomic and visual observations recover biologically plausible combinations of traits that it has never explicitly encountered together?</strong></p>
 
       <footer>
         <p class="end-links"><a href="../../">Jiacheng Hou</a> <a href="#start">Back to top</a></p>

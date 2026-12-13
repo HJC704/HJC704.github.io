@@ -110,21 +110,19 @@
       <h3>Single-feature steering versus interpolation</h3>
       <p>I compared f15574 with a mixed species name (<i>Junonia gratulata</i>), linear interpolation of the full BioCLIP embedding and interpolation of 32 SAE features. For Top 32, I ranked features by the absolute source–donor activation difference multiplied by the length of the corresponding decoder direction. The ablation removes f15574 from that fixed set, leaving 31 features.</p>
 
-      <div class="table-wrap">
-        <table>
-          <caption>Butterfly edits on 16 paired trials</caption>
-          <thead><tr><th scope="col">Edit</th><th scope="col">Δ Source</th><th scope="col">Δ Donor</th><th scope="col">New band</th><th scope="col">Also blue</th><th scope="col">Kept blue</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">Name mixing</th><td>−0.0485</td><td>−0.0592</td><td>n/a</td><td>n/a</td><td>n/a</td></tr>
-            <tr><th scope="row">BioCLIP 50%</th><td>−0.0315</td><td>+0.0611</td><td>4/16</td><td>1/16</td><td>0/16</td></tr>
-            <tr><th scope="row">Top 32 at 50%</th><td>−0.0168</td><td>+0.0509</td><td>1/16</td><td>0/16</td><td>0/16</td></tr>
-            <tr><th scope="row">Top 32 without f15574</th><td>+0.0087</td><td>+0.0185</td><td>1/16</td><td>0/16</td><td>0/16</td></tr>
-            <tr><th scope="row">f15574 at 100%</th><td>−0.0032</td><td>+0.0445</td><td>4/16</td><td>2/16</td><td>0/16</td></tr>
-            <tr><th scope="row">f15574 at 150%</th><td>−0.0147</td><td>+0.0624</td><td>2/16</td><td>1/16</td><td>0/16</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="note">Δ denotes the mean change in BioCLIP 2 cosine similarity to each species. All three counts require a new band. “Also blue” requires a clear patch after editing. “Kept blue” requires it before and after. Name mixing has no local trait scores.</p>
+      <table>
+        <caption>Butterfly edits on 16 paired trials</caption>
+        <thead><tr><th scope="col">Edit</th><th scope="col">Δ Source</th><th scope="col">Δ Donor</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Name mixing</th><td>−0.0485</td><td>−0.0592</td></tr>
+          <tr><th scope="row">BioCLIP 50%</th><td>−0.0315</td><td>+0.0611</td></tr>
+          <tr><th scope="row">Top 32 at 50%</th><td>−0.0168</td><td>+0.0509</td></tr>
+          <tr><th scope="row">Top 32 without f15574</th><td>+0.0087</td><td>+0.0185</td></tr>
+          <tr><th scope="row">f15574 at 100%</th><td>−0.0032</td><td>+0.0445</td></tr>
+          <tr><th scope="row">f15574 at 150%</th><td>−0.0147</td><td>+0.0624</td></tr>
+        </tbody>
+      </table>
+      <p class="note">Δ denotes the mean change in BioCLIP 2 cosine similarity to each species.</p>
 
       <p>Full-strength f15574 and 50% BioCLIP interpolation each added a band in four trials. The single-feature edit reduced source similarity less and preserved blue in two of four initially blue butterflies, compared with one of four for interpolation. Increasing the f15574 dose to 150% raised mean donor similarity further, yet new bands fell from four to two.</p>
       <p>At full strength, six joint comparisons were unreadable and one was inconclusive. All remained in the denominator. These counts are exploratory, particularly given the small number of eligible originals.</p>

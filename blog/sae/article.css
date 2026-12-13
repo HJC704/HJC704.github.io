@@ -114,8 +114,7 @@ tbody th { font-weight: 400; }
 .bar { display: flex; background: #edf1ef; }
 .bar span { text-align: center; line-height: 2.25; font-weight: 700; }
 footer { margin-top: 3rem; padding-top: .5rem; border-top: 1px solid var(--line); font-size: 1rem; color: var(--muted); }
-footer h2 { font-size: 1.3rem; margin-top: 1em; color: var(--ink); }
-.end-links { justify-content: space-between; margin-top: 2rem; }
+.end-links { justify-content: space-between; margin-top: 1rem; }
 
 @media (max-width: 720px) {
   .quartet { grid-template-columns: repeat(2, 1fr); row-gap: 1rem; }

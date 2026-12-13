@@ -1,6 +1,6 @@
 # Jiacheng Hou — academic homepage
 
-This repository is a hand-written, single-page academic website. It has no build step and no Ruby, Jekyll, Node, Docker, package-manager, CDN, analytics, or network dependency at runtime. After the repository has been downloaded, the site and its fonts work fully offline.
+This repository is a hand-written academic website. It has no build step and no Ruby, Jekyll, Node, Docker, package-manager, CDN, analytics, or network dependency at runtime. After the repository has been downloaded, the site and its fonts work fully offline.
 
 ## Preview locally
 
@@ -21,6 +21,7 @@ Then open [http://localhost:8000](http://localhost:8000). The compatibility URLs
 ## Edit content
 
 - Edit biography, publications, news, the project, recipes, and social links in `index.html`.
+- The interactive article lives in `blog/sae/`. Its images and CSV tables are local. Include any new assets in the Pages workflow allowlist.
 - Edit presentation in `assets/css/site.css` and behavior in `assets/js/site.js`.
 - Replace active images under `assets/img/` while keeping their file paths, or update the matching paths in `index.html`.
 - The original CV lives at `assets/pdf/Jiacheng_CV.pdf`.

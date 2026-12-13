@@ -30,6 +30,12 @@ jobs:
           mkdir -p _site
           cp --parents \
             index.html \
+            blog/sae/index.html \
+            blog/sae/article.css \
+            blog/sae/article.js \
+            blog/sae/img/*.webp \
+            blog/sae/butterfly.csv \
+            blog/sae/bird_summary.csv \
             robots.txt \
             publications/index.html \
             cv/index.html \

@@ -529,6 +529,10 @@ def main() -> int:
     check_css(checker)
     check_routes(checker)
     check_content_and_docs(checker)
+    for article in (ROOT / "blog").glob("*/index.html"):
+        parser = parse_document(article, checker)
+        if parser:
+            check_link_targets(article, parser, checker)
     smoke_parser = parse_document(ROOT / "tests/browser-smoke.html", checker)
     if smoke_parser:
         check_link_targets(ROOT / "tests/browser-smoke.html", smoke_parser, checker)

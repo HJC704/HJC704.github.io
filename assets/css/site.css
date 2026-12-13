@@ -138,6 +138,27 @@ h2 {
   background: #fff;
 }
 
+.writing-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  margin: 12px 0 4px;
+  font-weight: 700;
+}
+
+.writing-entry a {
+  color: #116e55;
+}
+
+.writing-entry time,
+.writing-summary {
+  margin: 0;
+  color: #505652;
+  font-size: 14px;
+  font-weight: 400;
+}
+
 .section-toggle {
   display: flex;
   align-items: center;
